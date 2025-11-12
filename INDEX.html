@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket Client</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 2rem;
+      background: #f4f7f6;
+      color: #333;
+    }
+    h1, h2 { border-bottom: 2px solid #ddd; padding-bottom: 8px; }
+    #ticket-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+    .ticket {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .ticket h3 { margin-top: 0; }
+    .ticket p { font-size: 0.9rem; color: #555; }
+    .ticket-footer { margin-top: 1rem; }
+    .ticket button {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .ticket button:hover { background: #c0392b; }
+    form {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 2rem;
+    }
+    form div { margin-bottom: 10px; }
+    form label { display: block; margin-bottom: 5px; font-weight: bold; }
+    form input { width: 100%; padding: 8px; box-sizing: border-box; }
+    form button {
+      background: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    form button:hover { background: #2980b9; }
+    #error-box {
+      background: #fbeae5;
+      color: #c0392b;
+      border: 1px solid #c0392b;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Ticket Management System</h1>
+
+  <div id="error-box">
+    <strong>Connection Error:</strong> Could not fetch data.
+    <p>
+      <b>IMPORTANT:</b> Because we are using a self-signed HTTPS certificate, you
+      must first open <a href="https://localhost:8000/api/tickets" target="_blank">https://localhost:8000/api/tickets</a>
+      in a new tab.
+    </p>
+    <p>
+      Your browser will show a security warning. Please click "Advanced" and then "Proceed to localhost (unsafe)".
+      Once you do that, this page will work.
+    </p>
+  </div>
+
+  <h2>Create New Ticket</h2>
+  <form id="create-form">
+    <div>
+      <label for="title">Title</label>
+      <input type="text" id="title" required>
+    </div>
+    <div>
+      <label for="description">Description</label>
+      <input type="text" id="description">
+    </div>
+    <button type="submit">Create Ticket</button>
+  </form>
+
+  <h2>Open Tickets</h2>
+  <div id="ticket-list">
+    <!-- Tickets will be loaded here -->
+  </div>
+
+  <script>
+    const API_URL = 'https://localhost:8000/api/tickets';
+    const ticketList = document.getElementById('ticket-list');
+    const createForm = document.getElementById('create-form');
+    const titleInput = document.getElementById('title');
+    const descriptionInput = document.getElementById('description');
+    const errorBox = document.getElementById('error-box');
+
+    // --- READ: Fetch and display all tickets ---
+    async function fetchTickets() {
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error('Network response was not ok');
+
+        const tickets = await response.json();
+        ticketList.innerHTML = ''; // Clear list
+
+        if (tickets.length === 0) {
+          ticketList.innerHTML = '<p>No tickets found.</p>';
+        }
+
+        tickets.forEach(ticket => {
+          const ticketEl = document.createElement('div');
+          ticketEl.className = 'ticket';
+          ticketEl.innerHTML = `
+            <div>
+              <h3>${ticket.title}</h3>
+              <p>${ticket.description || 'No description'}</p>
+              <small>Status: ${ticket.status}</small>
+            </div>
+            <div class="ticket-footer">
+              <button onclick="deleteTicket(${ticket.id})">Delete</button>
+            </div>
+          `;
+          ticketList.appendChild(ticketEl);
+        });
+        errorBox.style.display = 'none';
+      } catch (error) {
+        console.error('Fetch Error:', error);
+        errorBox.style.display = 'block';
+      }
+    }
+
+    // --- CREATE: Handle form submission ---
+    createForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = titleInput.value;
+      const description = descriptionInput.value;
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ title, description }),
+        });
+        if (!response.ok) throw new Error('Failed to create ticket');
+        
+        // Reset form and refresh list
+        titleInput.value = '';
+        descriptionInput.value = '';
+        await fetchTickets();
+      } catch (error) {
+        console.error('Create Error:', error);
+        alert('Error creating ticket.');
+      }
+    });
+
+    // --- DELETE: Handle delete button click ---
+    async function deleteTicket(id) {
+      if (!confirm('Are you sure you want to delete this ticket?')) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/${id}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok) throw new Error('Failed to delete ticket');
+
+        // Refresh list
+        await fetchTickets();
+      } catch (error) {
+        console.error('Delete Error:', error);
+        alert('Error deleting ticket.');
+      }
+    }
+
+    // Initial load
+    fetchTickets();
+  </script>
+
+</body>
+</html>

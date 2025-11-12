@@ -1,0 +1,22 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Step 4: Define datasource and generator
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db" // This will create a file dev.db
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Step 4: Build ticket model
+model Ticket {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?  // Optional description
+  status      String   @default("open")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
